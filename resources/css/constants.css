@@ -1,0 +1,80 @@
+:root {
+    /* Brand */
+    --primitive-navy:        #0F2854;
+    --primitive-blue:        #1C4D8D;
+    --primitive-mid-blue:    #4988C4;
+    --primitive-sky:         #BDE8F5;
+    --primitive-white:       #FFFFFF;
+    --primitive-off-white:   #F4F8FC;
+    --primitive-light-blue:  #DDE8F4;
+    --primitive-muted-blue:  #8AAFD0;
+
+    /* Status */
+    --primitive-amber:       #E09B2D;
+    --primitive-amber-dark:  #C07C10;
+    --primitive-amber-light: #FEF8EE;
+    --primitive-amber-mid:   #F5DCA0;
+
+    --primitive-green:       #2EAB6A;
+    --primitive-green-dark:  #1A8A52;
+    --primitive-green-light: #EBF8F2;
+    --primitive-green-mid:   #9EDFC2;
+
+    --primitive-red:         #C0392B;
+    --primitive-red-light:   #FEF0F0;
+    --primitive-red-mid:     #F5C6C6;
+}
+
+
+:root {
+    /* Backgrounds */
+    --color-bg-page:         var(--primitive-white);
+    --color-bg-subtle:       var(--primitive-off-white);
+
+    /* Borders */
+    --color-border:          var(--primitive-light-blue);
+
+    /* Box Shadows */
+    --shadow-color:       rgba(15, 40, 84, 0.08);   /* soft, barely visible */
+    --shadow-color-md:    rgba(15, 40, 84, 0.12);   /* cards on hover */
+    --shadow-color-dark:  rgba(15, 40, 84, 0.20);   /* modals, dropdowns */
+
+    /* Text */
+    --color-text-primary:    var(--primitive-navy);
+    --color-text-secondary:  var(--primitive-blue);
+    --color-text-muted:      var(--primitive-muted-blue);
+
+    /* Brand UI */
+    --color-brand-primary:   var(--primitive-blue);
+    --color-brand-accent:    var(--primitive-mid-blue);
+    --color-brand-highlight: var(--primitive-sky);
+
+    /* To Do */
+    --color-todo-dot:        var(--primitive-mid-blue);
+    --color-todo-bg:         var(--primitive-sky);
+    --color-todo-border:     var(--primitive-muted-blue);
+    --color-todo-label:      var(--primitive-mid-blue);
+
+    /* In Progress */
+    --color-inprog-dot:      var(--primitive-amber);
+    --color-inprog-bg:       var(--primitive-amber-light);
+    --color-inprog-border:   var(--primitive-amber-mid);
+    --color-inprog-label:    var(--primitive-amber-dark);
+
+    /* Completed */
+    --color-done-dot:        var(--primitive-green);
+    --color-done-bg:         var(--primitive-green-light);
+    --color-done-border:     var(--primitive-green-mid);
+    --color-done-label:      var(--primitive-green-dark);
+
+    /* Danger */
+    --color-danger-text:     var(--primitive-red);
+    --color-danger-bg:       var(--primitive-red-light);
+    --color-danger-border:   var(--primitive-red-mid);
+}
+
+:root {
+    --font-primary: "Lato", sans-serif;
+    --font-secondary: "Poppins", sans-serif;
+}
+
