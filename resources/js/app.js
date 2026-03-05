@@ -1,64 +1,7 @@
 import './bootstrap';
 
-let data = [
-    {
-        name: "Product Launch", 
-        tasks: [
-            {name: "Finalize landing page copy", notes: "Review with marketing team before publishing", deadline: "March 10, 2025", status: "todo"},
-            {name: "Prepare Q2 budget report", notes: "Include updated revenue projections and expense breakdown", deadline: "April 5, 2025", status: "inprogress"},
-            {name: "Update user onboarding flow", notes: "Incorporate feedback from usability testing sessions", deadline: "March 18, 2025", status: "todo"},
-            {name: "Schedule client strategy meeting", notes: "Coordinate availability with stakeholders and send agenda in advance", deadline: "March 12, 2025", status: "completed"},
-            {name: "Deploy performance optimization patch", notes: "Run full regression tests before pushing to production", deadline: "March 22, 2025", status: "inprogress"}
-        ],
-        count: 5
-    },
-    {
-        name: "Website Redesign", 
-        tasks: [
-            {name: "Create wireframes", notes: "Review layout options with UX team", deadline: "March 8, 2025", status: "completed"},
-            {name: "Design new homepage mockup", notes: "Follow updated brand guidelines", deadline: "March 15, 2025", status: "inprogress"},
-            {name: "Implement responsive styles", notes: "Test across major devices and browsers", deadline: "March 25, 2025", status: "todo"},
-            {name: "Optimize images and assets", notes: "Compress files to improve load times", deadline: "March 28, 2025", status: "todo"},
-            {name: "QA and bug fixes", notes: "Document and resolve all critical issues", deadline: "April 2, 2025", status: "todo"}
-        ],
-        count: 5
-    },
-    {
-        name: "Marketing Campaign", 
-        tasks: [
-            {name: "Define target audience", notes: "Analyze customer data and build personas", deadline: "March 5, 2025", status: "completed"},
-            {name: "Write email campaign copy", notes: "Draft 3 variations for A/B testing", deadline: "March 14, 2025", status: "inprogress"},
-            {name: "Design social media graphics", notes: "Create assets for Instagram and LinkedIn", deadline: "March 16, 2025", status: "todo"},
-            {name: "Launch paid ads", notes: "Set budget and targeting parameters", deadline: "March 20, 2025", status: "todo"},
-            {name: "Analyze campaign performance", notes: "Prepare performance report with KPIs", deadline: "April 10, 2025", status: "todo"}
-        ],
-        count: 5
-    },
-    {
-        name: "Mobile App Development", 
-        tasks: [
-            {name: "Set up project repository", notes: "Initialize repo with proper branching strategy", deadline: "March 3, 2025", status: "completed"},
-            {name: "Develop authentication flow", notes: "Implement login and registration with validation", deadline: "March 18, 2025", status: "inprogress"},
-            {name: "Integrate API endpoints", notes: "Connect frontend with backend services", deadline: "March 24, 2025", status: "todo"},
-            {name: "Implement push notifications", notes: "Configure Firebase or equivalent service", deadline: "March 27, 2025", status: "todo"},
-            {name: "App store submission", notes: "Prepare screenshots and app descriptions", deadline: "April 15, 2025", status: "todo"}
-        ],
-        count: 5
-    },
-    {
-        name: "Team Operations", 
-        tasks: [
-            {name: "Conduct performance reviews", notes: "Schedule 1:1 meetings with each team member", deadline: "March 30, 2025", status: "inprogress"},
-            {name: "Plan team offsite", notes: "Finalize venue and agenda", deadline: "April 12, 2025", status: "todo"},
-            {name: "Update onboarding documentation", notes: "Reflect latest tooling and processes", deadline: "March 22, 2025", status: "todo"},
-            {name: "Organize knowledge sharing session", notes: "Assign presenter and topic", deadline: "March 19, 2025", status: "completed"},
-            {name: "Review quarterly OKRs", notes: "Assess progress and adjust goals if needed", deadline: "April 5, 2025", status: "todo"}
-        ],
-        count: 5
-    }
-];
-
-let selectedListIndex = null;  // index of the selected list item in the data array
+// let data = [];
+// let selectedListIndex = null;  // index of the selected list item in the data array
 let editingListId = null;      // ID of the list currently being edited; null = creating new list
 let editingTaskId = null;
 
@@ -66,46 +9,60 @@ const listUl = document.querySelector('.sidebar__lists');
 const addListBtn = document.querySelector('.sidebar__section-add-list-btn');
 const listFormDialog = document.querySelector('.modal__list-create-form');
 const listForm = listFormDialog.querySelector('#list-create-form');
-const listConfirmDeleteDialog = document.querySelector('.modal__list-confirm-delete');
+const confirmDeleteDialog = document.querySelector('.modal__confirm-delete');
+const confirmDeleteMessage = document.querySelector('#confirm-delete-message');
+let deletingType = null;
+let deletingTaskId = null;
 const addTaskBtn = document.querySelector('.board-header__add-task-btn');
 const taskFormDialog = document.querySelector('.modal__task');
 const taskForm = document.querySelector('.modal__form');
 const listTitle = document.querySelector('.board-header__title');
+const taskBoards = document.querySelector('.board-columns');
 
-listUl.addEventListener('click', (event) => {
+const getCsrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content;
+
+listUl.addEventListener('click', async (event) => {
     if (event.target.closest('.sidebar__list-delete-btn')) {
         editingListId = event.target.closest('.sidebar__list-item').dataset.listId;
-        listConfirmDeleteDialog.showModal();
+        deletingType = 'list';
+        confirmDeleteMessage.textContent = 'This action deletes this list and all its associated tasks.';
+        confirmDeleteDialog.showModal();
     } else if (event.target.closest('.sidebar__list-edit-btn')) {
         editingListId = event.target.closest('.sidebar__list-item').dataset.listId;
+        console.log(`before openListModal ${data}`);
         openListModal(editingListId);
     } else if (event.target.closest('.sidebar__list-item')) {
         selectedListIndex = event.target.closest('.sidebar__list-item').dataset.listId;
-        renderBody(selectedListIndex);
+        // console.log(`${selectedListIndex} in listUl event listener`);
+        // console.log(data);
+        await renderBody(selectedListIndex);
     } 
 });
 
-listFormDialog.addEventListener('close', () => {
+listFormDialog.addEventListener('close', async () => {
     if (listFormDialog.returnValue === 'submit') {
         const formData = new FormData(listForm);
-        const listName = formData.get('name');
+        // const listName = formData.get('name');
 
         if (editingListId === null) {
-            handleAddList(listName);
-            console.log(data);
+            await handleAddList(formData);
+            // console.log(data);
         } else if (editingListId !== null) {
-            handleEditList(editingListId, listName);
+            console.log(`before handleEditList ${data}`);
+            await handleEditList(editingListId, formData);
         }
     }
     listForm.reset();
 });
 
 function openListModal(listId = null) {
-  editingListId = listId;
-  if (editingListId === null) {
+  if (listId === null) {
     listFormDialog.showModal();
   } else {
-    let editingList = data[editingListId];
+    const listIndex = parseInt(listId);
+    let editingList = data.find(list => list.id === listIndex);
+    console.log(listId);
+    console.log(editingList);
     listForm.name.value = editingList.name;
     listFormDialog.showModal();
   }
@@ -117,59 +74,137 @@ addListBtn.addEventListener('click', () => {
     openListModal();
 });
 
-function handleAddList(name) {
-    addList(name);
+async function handleAddList(formData) {
+    let taskList = await addList(formData);
+    data.push(taskList);
+    console.log(data);
     listUl.innerHTML = '';
     renderLists();
+    selectedListIndex = taskList.id;
+    renderBody(selectedListIndex);
 }
 
-function addList(name) {
-    data.push({
-        name: name,
-        tasks: [],
-        count: 0
+async function addList(formData) {
+    const response = await fetch('/taskLists', {
+        method: "POST",
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken(),
+        },
+        body: formData
     });
-    console.log(data);
+
+    if(response.status !== 201) {
+        throw new Error('Unable to create list');
+    }
+
+    return await response.json();
 }
 
 // DELETING DATA // 
 
-listConfirmDeleteDialog.addEventListener('close', (e) => {
-    if (listConfirmDeleteDialog.returnValue === 'delete') {
-        handleRemoveList(editingListId);
+confirmDeleteDialog.addEventListener('close', async (e) => {
+    if (confirmDeleteDialog.returnValue === 'delete') {
+        if (deletingType === 'list') {
+            await handleRemoveList(editingListId);
+        } else if (deletingType === 'task') {
+            await handleDeleteTask(selectedListIndex, deletingTaskId);
+        }
     }
+    deletingType = null;
+    deletingTaskId = null;
 });
 
-function handleRemoveList(index) {
-    removeList(index);
+async function handleRemoveList(listId) {
+    const isRemoved = await removeList(listId);
+    if(isRemoved) {
+        const index = data.indexOf(data.find(list => list.id === parseInt(listId)));
+        data.splice(index, 1)
+        listUl.innerHTML = '';
+        renderLists();
+        selectedListIndex = data[0]?.id;
+        renderBody(selectedListIndex);
+        editingListId = null;
+    }
+}
+
+async function removeList(listId) {
+    const response = await fetch(`/taskLists/${listId}/delete`, {
+        method: 'DELETE',
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken()
+        }
+    });
+
+    if(!response.ok) {
+        throw new Error('Unable to delete list');
+    }
+
+    return true;
+}
+
+// EDITING DATA //
+async function handleEditList(listId, formData) {
+    const updatedList = await editList(listId, formData);
+    console.log(data);
+    data.splice(listId - 1, 1, updatedList);
+    console.log(data);
     listUl.innerHTML = '';
     renderLists();
     editingListId = null;
 }
 
-function removeList(index) {
-    console.log(index);
-    data.splice(index, 1);
-}
+async function editList(listId, formData) {
+    formData.append('_method', 'PATCH');
+    const response = await fetch(`/taskLists/${listId}/edit`, {
+        method: "POST",
+        headers: {
+            'Accept-Type' : 'application/json',
+            'X-CSRF-TOKEN' : getCsrfToken()
+        },
+        body: formData
+    });
 
-function handleEditList(index, newName) {
-    editList(index, newName);
-    listUl.innerHTML = '';
-    renderLists();
-    editingListId = null;
-}
+    if(!response.ok) {
+        throw new Error('Unable to update list');
+    }
 
-function editList(index, newName) {
-    data[index].name = newName;
+    return await response.json();
 }
 
 // -------------- TASKS ----------------- // 
+taskBoards.addEventListener('click', (event) => {
+    if(event.target.closest('.task-item-edit-btn')) {
+        let selectedTaskId = event.target.closest('.column__task-item').dataset.taskId;
+        openTaskModal(selectedTaskId);
+    } else if(event.target.closest('.task-item-delete-btn')) {
+        deletingTaskId = event.target.closest('.column__task-item').dataset.taskId;
+        deletingType = 'task';
+        confirmDeleteMessage.textContent = 'This action permanently deletes this task.';
+        confirmDeleteDialog.showModal();
+    }
+});
+
+const statusOptions = document.querySelectorAll('.status-picker__option');
+const statusInput = document.querySelector('#task-status');
+
+statusOptions.forEach(option => {
+    option.addEventListener('click', () => {
+        statusInput.value = option.dataset.status;
+
+        statusOptions.forEach(o => o.classList.remove('status-picker__option--active'));
+        option.classList.add('status-picker__option--active');
+    });
+});
+
 function openTaskModal(taskId = null) {
-    editingTaskId = taskId;
-    if (editingTaskId === null) {
+    if (taskId === null) {
         taskFormDialog.showModal();
-    } else if (editingTaskId !== null) {
-        let editingTask = data[selectedListIndex][editingTaskId]
+    } else if (taskId !== null) {
+        editingTaskId = parseInt(taskId);
+        const currentList = data.find(list => list.id === selectedListIndex)
+        let editingTask = currentList.tasks.find(task => task.id === parseInt(taskId));
         prefillTaskForm(editingTask);
         taskFormDialog.showModal();
     }
@@ -180,62 +215,198 @@ function prefillTaskForm(task) {
     taskForm.reset();
 
     taskForm.name.value = task.name;
-    taskForm.date.value = task.deadline;
+    taskForm.deadline.value = task.deadline;
     taskForm.notes.value = task.notes ?? "";
     taskForm.status.value = task.status;
 }
 
-taskFormDialog.addEventListener('close', () => {
+taskFormDialog.addEventListener('close', async () => {
     if (taskFormDialog.returnValue === 'submit') {
         const formData = new FormData(taskForm);
-        const task = Object.fromEntries(formData.entries());
-        console.log('before handleAdd');
-        handleAddTask(selectedListIndex, task);
+        // const task = Object.fromEntries(formData.entries());
+        // console.log('before handleAdd');
+
+        if(editingTaskId === null) {
+            console.log('hello');
+            await handleAddTask(selectedListIndex, formData);
+        } else {
+            await handleEditTask(selectedListIndex, editingTaskId, formData);
+        }
+        
     }
     taskForm.reset();
 });
+
+async function fetchTasks(listId) {
+    const response = await fetch(`/taskLists/${listId}/tasks`, {
+        method: "GET",
+        headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-CSRF-TOKEN": getCsrfToken(),
+        }
+    });
+
+    if(response.status === 401) {
+        window.location.href = '/login';
+        return;
+    }
+
+    if(!response.ok) {
+        throw new Error('Failed to fetch tasks');
+    }
+
+    return await response.json();
+}
+
+
 
 // ADDING TASKS 
 addTaskBtn.addEventListener('click', () => {
     openTaskModal();
 });
 
-function handleAddTask(listId, task) {
-    addTask(listId, task);
+async function handleAddTask(listId, formData) {
+    const task = await addTask(listId, formData);
+    console.log(data);
+    console.log(listId);
+    data.find(list => list.id == listId).tasks.push(task);
     renderBody(listId);
     console.log(editingTaskId);
 
 }
-function addTask(listId, task) {
-    data[listId].tasks.push(task);
-    console.log(data[listId]);
+async function addTask(listId, formData) {
+    const response = await fetch(`/taskLists/${listId}/tasks`, {
+        method: "POST",
+        headers: {
+            'Accept' : 'application/json',
+            'X-CSRF-TOKEN' : getCsrfToken()
+        },
+        body: formData
+    });
+
+    if(!response.ok) {
+        throw new Error('Unable to create task');
+    }
+
+    return await response.json();
 }
 
 // EDITING TASKS 
+async function handleEditTask(listId, taskId, formData) {
+    const updatedTask = await editTask(listId, taskId, formData);
+    renderBody(listId);
+    const currentList = data.find(list => list.id == listId);
+    const taskIndex = currentList.tasks.indexOf(currentList.tasks.find(task => task.id == taskId));
+    currentList.tasks.splice(taskIndex, 1, updatedTask);
+    renderBody(listId);
+}
 
+async function editTask(listId, taskId, formData) {
+    console.log(formData);
+    formData.append('_method', 'PATCH');
+    
+    const response = await fetch(`/taskLists/${listId}/tasks/${taskId}/edit`, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken()
+        }, 
+        body: formData
+    });
+
+    if(!response.ok) {
+        throw new Error('Unable to edit task');
+    }
+
+    return await response.json();
+
+}
 
 // DELETING TASKS 
+async function deleteTask(listId, taskId) {
+    const response = await fetch(`/taskLists/${listId}/tasks/${taskId}/delete`, {
+        method: 'DELETE',
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken()
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error('Unable to delete task');
+    }
+
+    return true;
+}
+
+async function handleDeleteTask(listId, taskId) {
+    const isDeleted = await deleteTask(listId, taskId);
+    if(isDeleted) {
+        const currentList = data.find(list => list.id === parseInt(listId));
+        const taskIndex = currentList.tasks.findIndex(task => task.id === parseInt(taskId));
+        currentList.tasks.splice(taskIndex, 1);
+        renderBody(listId);
+    }
+}
 
 // -------- RENDER FUNCTIONS --------------- // 
-function renderBody(listId) {
-    listTitle.textContent = data[listId].name;
-    renderTasks(listId);
+
+window.addEventListener('DOMContentLoaded', () => {
+    renderLists();
+    // console.log(selectedListIndex);
+    renderBody(selectedListIndex);
+});
+
+// renders the task columns and the tasks for the currently selected list 
+async function renderBody(listId) {
+    if(data.length === 0) {
+        console.log(data.length);
+        console.log(`in renderBody ${data}`);
+        renderEmptyListsState();
+        return;
+    }
+
+    if(!taskBoards.querySelector('.column')) {
+        restoreTaskColumns();
+    }
+
+    console.log('hello');
+    // console.log(data);
+    const listIndex = parseInt(listId);
+    let currentList = data.find(item => item.id === listIndex);
+    listTitle.textContent = currentList.name;
+    await renderTasks(currentList);
+}
+
+function renderEmptyListsState() {
+    listTitle.textContent = '';
+    const allCols = taskBoards.querySelectorAll('.column__tasks');
+    allCols.forEach(col => col.innerHTML = '');
+    taskBoards.innerHTML = `
+        <div class="board-empty-state">
+            <p>No lists yet.</p>
+            <p>Create a list to get started.</p>
+        </div>
+    `;
+    return;
 }
 
 // makes an html string for each list then puts it inside the ul element
 function renderLists() {
     listUl.innerHTML = data.map(
-        task => renderListItem(task))
+        taskList => renderListItem(taskList))
         .join('');
 }
 
 function renderListItem(list) {
-    let listId = data.indexOf(list);
+    // console.log()
+    let count = list.tasks?.length;
+    // console.log(`${listId} in renderListItem`)
     return `
-            <li class="sidebar__list-item" data-list-id="${listId}">
+            <li class="sidebar__list-item" data-list-id="${list.id}">
                 <div class="sidebar__list-content">
                     <span class="sidebar__list-title">${list.name}</span>
-                    <span class="sidebar__list-count">${list.count}</span>
                     <div class="sidebar__list-right">
                         <button class="sidebar__list-edit-btn">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="13px">
@@ -253,40 +424,82 @@ function renderListItem(list) {
         `;
 }
 
-function renderTasks(listId) {
-    let list = data[listId];
+// renders the tasks inside the to do, in progress, and completed columns
+async function renderTasks(list) {
+    // let list = data[listId];
 
     if (list === null) return;
 
-    let todoTasks = filterTasks(listId, 'todo');
-    let inprogTasks = filterTasks(listId, 'inprogress');
-    let completedTasks = filterTasks(listId, 'completed');
-    console.log(completedTasks);
-    const todoCol = document.querySelector('#to-do .column__tasks');
-    const inprogressCol = document.querySelector('#in-progress .column__tasks');
-    const completedCol = document.querySelector('#completed .column__tasks');
+    try {
+        let tasks = await fetchTasks(list.id);
 
-    renderTaskColumn(todoCol, listId, todoTasks);
-    renderTaskColumn(inprogressCol, listId, inprogTasks);
-    renderTaskColumn(completedCol, listId, completedTasks);
+        let todoTasks = filterTasks(tasks, 'todo');
+        let inprogTasks = filterTasks(tasks, 'inprogress');
+        let completedTasks = filterTasks(tasks, 'completed');
+        console.log(completedTasks);
+        const todoCol = document.querySelector('#to-do .column__tasks');
+        const inprogressCol = document.querySelector('#in-progress .column__tasks');
+        const completedCol = document.querySelector('#completed .column__tasks');
+
+        renderTaskColumn(todoCol, todoTasks);
+        renderTaskColumn(inprogressCol, inprogTasks);
+        renderTaskColumn(completedCol, completedTasks);
+    } catch (error) {
+        console.error('Error rendering tasks:', error);
+    }
+    
 }
 
-function renderTaskColumn(column, listId, tasks) {
+function restoreTaskColumns() {
+    taskBoards.innerHTML = `
+            <div class="column" id="to-do">
+                <div class="column__header">
+                    <span class="column-label">To Do</span>
+                    <div class="column__header-right">
+                        <span class="column-indicator"></span>
+                        <span class="column-task-count">0</span>
+                    </div>
+                </div>
+                <div class="column__tasks"></div>
+            </div>
+            <div class="column" id="in-progress">
+                <div class="column__header">
+                    <span class="column-label">In Progress</span>
+                    <div class="column__header-right">
+                        <span class="column-indicator"></span>
+                        <span class="column-task-count">0</span>
+                    </div>
+                </div>
+                <div class="column__tasks"></div>
+            </div>
+            <div class="column" id="completed">
+                <div class="column__header">
+                    <span class="column-label">Completed</span>
+                    <div class="column__header-right">
+                        <span class="column-indicator"></span>
+                        <span class="column-task-count">0</span>
+                    </div>
+                </div>
+                <div class="column__tasks"></div>
+            </div>
+        `;
+}
+
+function renderTaskColumn(column, tasks) {
     column.innerHTML = tasks.map(
-        task => renderTaskItem(listId, task))
+        task => renderTaskItem(task))
         .join('');
 }
 
-function renderTaskItem(listId, task) {
-    let taskId = data[listId].tasks.indexOf(task);
-    return `<div class="column__task-item" data-task-id=${taskId}>
+function renderTaskItem(task) {
+    return `<div class="column__task-item" data-task-id=${task.id}>
                 <div class="task-item-header">
                     <span class="task-item-name">${task.name}</span>
                     <button class="task-item-edit-btn">Edit</button>
                     <button class="task-item-delete-btn">Delete</button>
                 </div>
                 <div class="task-item-body">
-                    <div class="task-item-notes">${task.notes}</div>
+                    <div class="task-item-notes">${task.notes ?? ''}</div>
                     <hr>
                 </div>
                 <div class="task-item-footer">
@@ -296,10 +509,13 @@ function renderTaskItem(listId, task) {
             </div>`;
 }
 
+function renderTaskCount() {
+
+}
 // ---------- UTILITY FUNCTIONS ----------- //
 
-function filterTasks(listId, status) {
-    return data[listId].tasks.filter(task => task.status === status)
+function filterTasks(tasks, status) {
+    return tasks.filter(task => task.status === status)
 }
 
 
@@ -313,4 +529,4 @@ function runApp() {
     renderBody(selectedListIndex);
 }
 
-runApp();
+// runApp();
